@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# Unity
+ShaderKit/Library/
+ShaderKit/Temp/
+ShaderKit/Logs/
+ShaderKit/UserSettings/
+ShaderKit/Build/
+ShaderKit/build.log
+ShaderKit/*.csproj
+ShaderKit/*.slnx

@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Anarchy Launcher: finds Gorilla Tag, installs BepInEx 5 (x64) and the Anarchy Casting Mod DLL, updates or removes it,
+    and launches the game. The mod DLL is embedded in the exe (built from ..\dist\DevicularAllInOne.dll), so it works
+    offline; only BepInEx is downloaded, from its official GitHub release, checked against a pinned SHA-256.
+
+      dotnet build ..\DevicularAllInOne.csproj -c Release -p:OutputCopyDir=dist\
+      dotnet publish CasterProLauncher.csproj -c Release -o C:\cpl
+
+    (Publish to a short path: WPF can't load its native DLL from very long folder paths.)
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AnarchyLauncher</AssemblyName>
+    <RootNamespace>CasterProLauncher</RootNamespace>
+    <Version>2.4.0</Version>
+    <Product>Anarchy Casting Mod</Product>
+    <Description>Anarchy Casting Mod launcher for Gorilla Tag</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\dist\DevicularAllInOne.dll" LogicalName="mod.dll" />
+  </ItemGroup>
+
+</Project>
