@@ -143,7 +143,7 @@
                                 </Grid>
                                 <StackPanel x:Name="StatusList" Margin="0,8,0,0" />
                                 <StackPanel x:Name="WhatsNew" Margin="0,8,0,0">
-                                    <TextBlock Text="What's new in 2.4" Foreground="{StaticResource Blue}" FontSize="12" Margin="0,0,0,4" />
+                                    <TextBlock Text="What's new in 2.5" Foreground="{StaticResource Blue}" FontSize="12" Margin="0,0,0,4" />
                                     <ItemsControl x:Name="NewItems">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>

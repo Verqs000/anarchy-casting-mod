@@ -34,8 +34,9 @@ public partial class MainWindow : Window
 
     private static readonly string[] NewNotes =
     {
-        "Stream Deck / phone remote, tag markers with OBS chapters, OBS remote",
-        "Theme editor, Pro Grade v2 (LUTs, CRT, film looks), drone cam, Twitch chat, chase meter",
+        "World tab: leaf textures, custom sky and clouds, world colors, fog",
+        "Weather: rain, snow, thunder and lightning, plus a day / night cycle",
+        "Red Anarchy theme, Stream Deck / phone remote, OBS markers",
     };
 
     private static readonly string SettingsFile = System.IO.Path.Combine(

@@ -411,8 +411,19 @@ namespace DevicularCaster
 
         public static string Name(int i) => i >= 0 && i < Names.Length ? Names[i] : "Time " + (i + 1);
 
+        /// <summary>Steps through the times of day on its own, one step every <see cref="CycleSeconds"/>.</summary>
+        public static bool Cycle;
+        public static float CycleSeconds = 20f;
+        private static float nextStep;
+
         public static void Tick()
         {
+            if (Override && Cycle && Time.unscaledTime >= nextStep)
+            {
+                if (nextStep > 0f) Index = (Index + 1) % Mathf.Max(1, Count);
+                nextStep = Time.unscaledTime + Mathf.Max(2f, CycleSeconds);
+            }
+            if (!Cycle) nextStep = 0f;
             if (!Override || Time.unscaledTime < next) return;
             next = Time.unscaledTime + 1f;
             try

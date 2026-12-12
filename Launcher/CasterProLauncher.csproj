@@ -19,7 +19,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>AnarchyLauncher</AssemblyName>
     <RootNamespace>CasterProLauncher</RootNamespace>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <Product>Anarchy Casting Mod</Product>
     <Description>Anarchy Casting Mod launcher for Gorilla Tag</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

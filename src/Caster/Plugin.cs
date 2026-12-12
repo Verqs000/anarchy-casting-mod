@@ -100,6 +100,7 @@ namespace DevicularCaster
             // The shader pack first: it puts URP's post shaders back before anything checks for them.
             ShaderPack.Load();
             OwnRig.Init(() => Camera.Ready ? Camera.Cam : null);
+            WorldFx.StreamCam = () => Camera.Ready ? Camera.Cam : null;
             Remote.Handler = RemoteCommand;
             Marks.Init(Obs);
             // The caster's teams are the ones you pick in Players > Team Filter, never the referee's.
@@ -162,6 +163,7 @@ namespace DevicularCaster
             Joins.Tick();
             Chat.Tick();
             WorldTime.Tick();
+            WorldFx.Tick();
             Obs.Tick(Scenes.Showing);
             Remote.Tick();
             Visuals.Tick(Camera.Ready ? Camera.Cam : null);
@@ -218,6 +220,7 @@ namespace DevicularCaster
             Obs.Disconnect();
             Remote.Stop();
             OwnRig.Shutdown();
+            WorldFx.Shutdown();
             Visuals.Restore();
             Shaders.Shutdown();
             Minimap.Shutdown();
@@ -464,6 +467,7 @@ namespace DevicularCaster
             {
                 // The picture first (Post FX composite and the grade), then the broadcast layers, then the menu.
                 Visuals.Draw();
+                WorldFx.Draw();
                 Cine.DrawUnder();
                 Overlays.Draw(View, Camera);
                 Cine.DrawOver(Camera, Overlays);
