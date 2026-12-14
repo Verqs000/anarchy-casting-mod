@@ -101,6 +101,11 @@ namespace DevicularCaster
             ShaderPack.Load();
             OwnRig.Init(() => Camera.Ready ? Camera.Cam : null);
             WorldFx.StreamCam = () => Camera.Ready ? Camera.Cam : null;
+            AntiCheat.StreamCam = WorldFx.StreamCam;
+            AntiCheat.Target = () => Camera.TargetPlayer;
+            AntiCheat.PlatformOf = (actor, rig) => Nametags.PlatformOf(actor, rig);
+            AntiCheat.Mark = what => { if (Marks.On) Marks.Add(what); };
+            try { AntiCheat.Install(); } catch (System.Exception e) { Devicular.Mod.Log?.LogWarning("Anti-Cheat: " + e.Message); }
             Remote.Handler = RemoteCommand;
             Marks.Init(Obs);
             // The caster's teams are the ones you pick in Players > Team Filter, never the referee's.
@@ -164,6 +169,7 @@ namespace DevicularCaster
             Chat.Tick();
             WorldTime.Tick();
             WorldFx.Tick();
+            AntiCheat.Tick();
             PhotoMode.Tick(() => Gui.Visible, v => Gui.Visible = v, () => Overlays.HideAll, v => Overlays.HideAll = v);
             Obs.Tick(Scenes.Showing);
             Remote.Tick();
@@ -470,6 +476,7 @@ namespace DevicularCaster
                 // The picture first (Post FX composite and the grade), then the broadcast layers, then the menu.
                 Visuals.Draw();
                 WorldFx.Draw();
+                AntiCheat.Draw();
                 PhotoMode.Draw();
                 Cine.DrawUnder();
                 Overlays.Draw(View, Camera);

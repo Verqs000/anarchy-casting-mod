@@ -48,6 +48,7 @@ namespace DevicularCaster
             ShaderMenu.AddTips();
             ProGradeMenu.AddTips();
             WorldMenu.AddTips();
+            AntiCheatMenu.AddTips();
             Ui.Tips["Orbit"] = "Circles the player you follow, like a broadcast drone shot. W / S pull it in and out, Q / E raise and lower it.";
             Ui.Tips["Orbit/Speed (deg/s)"] = "How fast the camera circles. Negative goes the other way.";
             Ui.Tips["Orbit/Distance (m)"] = "How far from the player the orbit is.";
@@ -133,6 +134,7 @@ namespace DevicularCaster
             gui.Columns.Add(ShaderMenu.PostFxColumn(c));
             gui.Columns.Add(ShaderMenu.NativeColumn(c));
             gui.Columns.Add(WorldMenu.Column(c));
+            gui.Columns.Add(AntiCheatMenu.Column(c));
             gui.Columns.Add(Tab(MatchColumn(c), "Match"));
             // All-in-One: the replay recorder and viewer live in this menu.
             if (Suite.Replay != null) gui.Columns.Add(Tab(DevicularReplay.Menu.ReplayColumn(Suite.Replay), "Match"));

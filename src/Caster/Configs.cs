@@ -117,6 +117,8 @@ namespace DevicularCaster
         public bool timeOverride, hideOwnRig;
         public bool timeCycle;
         public bool scrollZoom = true, photoOn = true, photoHideOverlays;
+        public bool acOn = true, acSelf, acToasts = true, acMarkers = true, acLog = true, acReach, acHeads, acWatch = true, acAutoWatch = true;
+        public float acTolerance = 1f;
         public int photoCountdown, photoScale = 1;
         public float timeCycleSeconds = 20f;
         public bool leavesOn, skyOn, cloudsOn, tintOn, fogOn, gameRain, snowOn, rainOn, thunderOn;
@@ -261,6 +263,8 @@ namespace DevicularCaster
             cfg.hideOwnRig = OwnRig.Hide;
             cfg.timeCycle = WorldTime.Cycle;
             cfg.scrollZoom = c.Camera.ScrollZoom;
+            cfg.acOn = AntiCheat.On; cfg.acSelf = AntiCheat.CheckSelf; cfg.acToasts = AntiCheat.Toasts; cfg.acMarkers = AntiCheat.Markers; cfg.acLog = AntiCheat.LogFile;
+            cfg.acReach = AntiCheat.ReachLines; cfg.acHeads = AntiCheat.WarnAboveHeads; cfg.acWatch = AntiCheat.WatchlistOn; cfg.acAutoWatch = AntiCheat.AutoWatchlist; cfg.acTolerance = AntiCheat.Tolerance;
             cfg.photoOn = PhotoMode.On; cfg.photoCountdown = PhotoMode.Countdown; cfg.photoScale = PhotoMode.Scale; cfg.photoHideOverlays = PhotoMode.HideOverlays;
             cfg.timeCycleSeconds = WorldTime.CycleSeconds;
             cfg.leavesOn = WorldFx.LeavesOn; cfg.leavesLook = WorldFx.LeavesLook; cfg.leavesDetail = WorldFx.LeavesDetail; cfg.leavesScale = WorldFx.LeavesScale;
@@ -451,6 +455,8 @@ namespace DevicularCaster
             OwnRig.Hide = hideOwnRig;
             WorldTime.Cycle = timeCycle;
             c.Camera.ScrollZoom = scrollZoom;
+            AntiCheat.On = acOn; AntiCheat.CheckSelf = acSelf; AntiCheat.Toasts = acToasts; AntiCheat.Markers = acMarkers; AntiCheat.LogFile = acLog;
+            AntiCheat.ReachLines = acReach; AntiCheat.WarnAboveHeads = acHeads; AntiCheat.WatchlistOn = acWatch; AntiCheat.AutoWatchlist = acAutoWatch; AntiCheat.Tolerance = Mathf.Clamp(acTolerance, 0.6f, 2f);
             PhotoMode.On = photoOn; PhotoMode.Countdown = Mathf.Clamp(photoCountdown, 0, 10); PhotoMode.Scale = Mathf.Clamp(photoScale, 1, 4); PhotoMode.HideOverlays = photoHideOverlays;
             WorldTime.CycleSeconds = Mathf.Clamp(timeCycleSeconds, 2f, 120f);
             WorldFx.LeavesOn = leavesOn; WorldFx.LeavesLook = string.IsNullOrEmpty(leavesLook) ? "Ruby" : leavesLook;

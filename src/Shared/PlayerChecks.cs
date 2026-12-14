@@ -112,7 +112,11 @@ namespace Devicular
             if (s.TargetFPS > 0 && s.FPS > s.TargetFPS + Math.Max(8, s.TargetFPS / 10)) info.FpsOverTarget = true;
 
             if (info.Ever != before || info.FpsOverTarget != fpsBefore) Log(info);
+            try { StatsArrived?.Invoke(p.ActorNumber, s.FPS, s.TargetFPS, s.Ping, info.Ever != 0); } catch { }
         }
+
+        /// <summary>Every stats update: actor, FPS, target FPS, ping, and whether Quest system flags were ever seen.</summary>
+        public static event Action<int, int, int, int, bool> StatsArrived;
 
         /// <summary>A new room starts a new list.</summary>
         private static void CheckRoom()
