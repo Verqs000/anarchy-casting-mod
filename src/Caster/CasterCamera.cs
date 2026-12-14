@@ -277,6 +277,8 @@ namespace DevicularCaster
                 FollowNudge = nudge;
             }
 
+            ScrollInput(kb, typing, pointerOverMenu);
+
             if (Mode == CamMode.Freecam)
             {
                 var move = Vector3.zero;
@@ -340,6 +342,34 @@ namespace DevicularCaster
             }
         }
 
+        /// <summary>The scroll wheel zooms (whenever the mouse isn't over the menu). Shift + scroll in the follow cam moves it closer or further. Middle click resets.</summary>
+        public bool ScrollZoom = true;
+        /// <summary>The zoom the wheel set: 1 is the normal field of view, below 1 zooms in.</summary>
+        public float Zoom => zoom;
+        private float zoom = 1f, zoomGoal = 1f;
+
+        public void ResetZoom() => zoomGoal = 1f;
+
+        private void ScrollInput(Keyboard kb, bool typing, bool pointerOverMenu)
+        {
+            var mouse = Mouse.current;
+            if (!ScrollZoom || mouse == null || typing || pointerOverMenu) return;
+            if (mouse.middleButton.wasPressedThisFrame) zoomGoal = 1f;
+            float s = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(s) < 0.01f) return;
+            // Windows reports 120 per notch; some devices report 1. Either way: one notch = one step.
+            float notches = Mathf.Abs(s) >= 20f ? s / 120f : s;
+            bool shift = kb != null && kb.shiftKey.isPressed;
+            if (shift && Following && !(Mode == CamMode.Follow && FollowFirstPerson))
+            {
+                var nudge = FollowNudge;
+                nudge.z = Mathf.Clamp(nudge.z + notches * 0.25f, -3f, 1.4f);
+                FollowNudge = nudge;
+                return;
+            }
+            zoomGoal = Mathf.Clamp(zoomGoal * Mathf.Pow(0.88f, notches), 0.12f, 1.6f);
+        }
+
         public void LateUpdate()
         {
             if (!Ready || !Manual || Cam == null) return;
@@ -368,7 +398,8 @@ namespace DevicularCaster
                 curRot = Quaternion.Slerp(curRot, goalRot, 1f - Mathf.Exp(-kr * dt));
             }
             float kick = Following && SpeedFov > 0f ? SpeedFov * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 11f, TargetSpeed)) : 0f;
-            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, Mathf.Clamp(Fov + kick, 20f, 170f), 1f - Mathf.Exp(-8f * dt));
+            zoom = Mathf.Lerp(zoom, zoomGoal, 1f - Mathf.Exp(-12f * dt));
+            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, Mathf.Clamp((Fov + kick) * zoom, 8f, 170f), 1f - Mathf.Exp(-8f * dt));
             Cam.nearClipPlane = Mathf.Max(0.005f, (insideHead ? Mathf.Max(NearClip, 0.08f) : NearClip) * scale);
             LensMotion(insideHead, scale);
             Cam.transform.SetPositionAndRotation(finalPos, finalRot);

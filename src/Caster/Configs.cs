@@ -116,6 +116,8 @@ namespace DevicularCaster
         public float droneInertia = 0.55f, droneBank = 1f;
         public bool timeOverride, hideOwnRig;
         public bool timeCycle;
+        public bool scrollZoom = true, photoOn = true, photoHideOverlays;
+        public int photoCountdown, photoScale = 1;
         public float timeCycleSeconds = 20f;
         public bool leavesOn, skyOn, cloudsOn, tintOn, fogOn, gameRain, snowOn, rainOn, thunderOn;
         public string leavesLook = "Ruby", skyLook = "Galaxy", cloudsLook = "Pink Clouds";
@@ -258,6 +260,8 @@ namespace DevicularCaster
             cfg.timeIndex = WorldTime.Index;
             cfg.hideOwnRig = OwnRig.Hide;
             cfg.timeCycle = WorldTime.Cycle;
+            cfg.scrollZoom = c.Camera.ScrollZoom;
+            cfg.photoOn = PhotoMode.On; cfg.photoCountdown = PhotoMode.Countdown; cfg.photoScale = PhotoMode.Scale; cfg.photoHideOverlays = PhotoMode.HideOverlays;
             cfg.timeCycleSeconds = WorldTime.CycleSeconds;
             cfg.leavesOn = WorldFx.LeavesOn; cfg.leavesLook = WorldFx.LeavesLook; cfg.leavesDetail = WorldFx.LeavesDetail; cfg.leavesScale = WorldFx.LeavesScale;
             cfg.skyOn = WorldFx.SkyOn; cfg.skyLook = WorldFx.SkyLook; cfg.cloudsOn = WorldFx.CloudsOn; cfg.cloudsLook = WorldFx.CloudsLook;
@@ -446,6 +450,8 @@ namespace DevicularCaster
             WorldTime.Index = Mathf.Max(0, timeIndex);
             OwnRig.Hide = hideOwnRig;
             WorldTime.Cycle = timeCycle;
+            c.Camera.ScrollZoom = scrollZoom;
+            PhotoMode.On = photoOn; PhotoMode.Countdown = Mathf.Clamp(photoCountdown, 0, 10); PhotoMode.Scale = Mathf.Clamp(photoScale, 1, 4); PhotoMode.HideOverlays = photoHideOverlays;
             WorldTime.CycleSeconds = Mathf.Clamp(timeCycleSeconds, 2f, 120f);
             WorldFx.LeavesOn = leavesOn; WorldFx.LeavesLook = string.IsNullOrEmpty(leavesLook) ? "Ruby" : leavesLook;
             WorldFx.LeavesDetail = Mathf.Clamp01(leavesDetail); WorldFx.LeavesScale = Mathf.Clamp(leavesScale, 0.25f, 4f);

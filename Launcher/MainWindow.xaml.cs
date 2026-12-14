@@ -34,9 +34,9 @@ public partial class MainWindow : Window
 
     private static readonly string[] NewNotes =
     {
+        "Scroll wheel zoom on the camera, photo mode (F12, up to 4x resolution)",
         "World tab: leaf textures, custom sky and clouds, world colors, fog",
         "Weather: rain, snow, thunder and lightning, plus a day / night cycle",
-        "Red Anarchy theme, Stream Deck / phone remote, OBS markers",
     };
 
     private static readonly string SettingsFile = System.IO.Path.Combine(

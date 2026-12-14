@@ -164,6 +164,7 @@ namespace DevicularCaster
             Chat.Tick();
             WorldTime.Tick();
             WorldFx.Tick();
+            PhotoMode.Tick(() => Gui.Visible, v => Gui.Visible = v, () => Overlays.HideAll, v => Overlays.HideAll = v);
             Obs.Tick(Scenes.Showing);
             Remote.Tick();
             Visuals.Tick(Camera.Ready ? Camera.Cam : null);
@@ -372,6 +373,7 @@ namespace DevicularCaster
             if (kb.rightCtrlKey.wasPressedThisFrame) { Camera.CycleMode(1); Toasts.Show("Camera", CasterCamera.ModeNames[(int)Camera.Mode], Dev.Info); }
             if (kb.f2Key.wasPressedThisFrame) Camera.FollowFirstPerson = !Camera.FollowFirstPerson;
             if (kb.f3Key.wasPressedThisFrame) Nametags.Enabled = !Nametags.Enabled;
+            if (kb.f12Key.wasPressedThisFrame && PhotoMode.On) PhotoMode.Take();
             if (kb.f4Key.wasPressedThisFrame) Overlays.HideAll = !Overlays.HideAll;
             bool shift = kb.shiftKey.isPressed, alt = kb.altKey.isPressed;
 
@@ -468,6 +470,7 @@ namespace DevicularCaster
                 // The picture first (Post FX composite and the grade), then the broadcast layers, then the menu.
                 Visuals.Draw();
                 WorldFx.Draw();
+                PhotoMode.Draw();
                 Cine.DrawUnder();
                 Overlays.Draw(View, Camera);
                 Cine.DrawOver(Camera, Overlays);

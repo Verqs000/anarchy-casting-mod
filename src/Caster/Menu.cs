@@ -75,6 +75,8 @@ namespace DevicularCaster
             Ui.Tips["Settings/Move smoothing"] = "Higher makes the camera glide more smoothly but follow a little later.";
             Ui.Tips["Settings/Turn smoothing"] = "Higher makes the camera turn more smoothly but follow a little later.";
             Ui.Tips["Settings/Camera audio"] = "On: you hear the game from where the camera is. Off: from your own gorilla.";
+            Ui.Tips["Settings/Scroll wheel zoom"] = "Scroll to zoom in and out whenever the mouse isn't over the menu. Shift + scroll moves the follow camera closer or further; middle click resets the zoom.";
+            Ui.Tips["Photo Mode"] = "F12 saves a picture of the stream (overlays included, menu hidden) to BepInEx\\Devicular\\Screenshots. Up to 4x the screen's resolution, with an optional countdown.";
             Ui.Tips["Settings/Rig lerp"] = "How smoothly other players move on your screen. 50 is the game's own value. Lower: they glide more but trail a little behind. Higher: snappier but jittery. 100 is no smoothing. Only your view changes.";
             Ui.Tips["Team Filter/Only show the two teams"] = "Only list the two teams, Team A first and Team B second.";
             Ui.Tips["Team Filter/Clear picks"] = "Takes everyone off the teams you picked.";
@@ -249,6 +251,24 @@ namespace DevicularCaster
             });
             col.Modules.Add(new Module
             {
+                Name = "Photo Mode",
+                Keywords = "photo screenshot picture capture f12 countdown",
+                IsOn = () => PhotoMode.On,
+                OnClick = () => PhotoMode.On = !PhotoMode.On,
+                DrawSettings = () =>
+                {
+                    Ui.Slider("Countdown (s)", PhotoMode.Countdown, 0f, 10f, v => PhotoMode.Countdown = Mathf.RoundToInt(v));
+                    Ui.Slider("Resolution", PhotoMode.Scale, 1f, 4f, v => PhotoMode.Scale = Mathf.RoundToInt(v), 1f, "x");
+                    Ui.Check("Hide overlays in the picture", PhotoMode.HideOverlays, v => PhotoMode.HideOverlays = v);
+                    Ui.ButtonRow(("Take photo  [F12]", PhotoMode.Take), ("Open folder", () =>
+                    {
+                        try { System.IO.Directory.CreateDirectory(PhotoMode.Folder); Application.OpenURL("file:///" + PhotoMode.Folder.Replace('\\', '/')); }
+                        catch { }
+                    }));
+                }
+            });
+            col.Modules.Add(new Module
+            {
                 Name = "Lens Motion",
                 Keywords = "handheld shake wobble breathing dutch angle roll tilt cinematic",
                 IsOn = () => cam.Shake > 0.001f || System.Math.Abs(cam.Dutch) > 0.01f,
@@ -275,6 +295,12 @@ namespace DevicularCaster
                     Ui.Slider("Move smoothing", cam.MoveSmooth, 0f, 1f, v => cam.MoveSmooth = v, 100f);
                     Ui.Slider("Turn smoothing", cam.TurnSmooth, 0f, 1f, v => cam.TurnSmooth = v, 100f);
                     Ui.Slider("Rig lerp", RigLerp.Shown, 0f, 100f, RigLerp.SetShown);
+                    Ui.Check("Scroll wheel zoom", cam.ScrollZoom, v => cam.ScrollZoom = v);
+                    if (cam.ScrollZoom)
+                    {
+                        Ui.Info("Zoom " + Mathf.RoundToInt(100f / Mathf.Max(0.01f, cam.Zoom)) + "%. Scroll to zoom, Shift + scroll moves the follow cam closer, middle click resets.");
+                        Ui.Button("Reset zoom", cam.ResetZoom);
+                    }
                     Ui.Slider("Speed FOV kick", cam.SpeedFov, 0f, 30f, v => cam.SpeedFov = v);
                     Ui.Check("Camera audio", cam.ListenFromCamera, v => cam.ListenFromCamera = v);
                 }
