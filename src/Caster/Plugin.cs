@@ -102,6 +102,7 @@ namespace DevicularCaster
             OwnRig.Init(() => Camera.Ready ? Camera.Cam : null);
             WorldFx.StreamCam = () => Camera.Ready ? Camera.Cam : null;
             AntiCheat.StreamCam = WorldFx.StreamCam;
+            Cinematics.Tagged += OnTagForCamera;
             AntiCheat.Target = () => Camera.TargetPlayer;
             AntiCheat.PlatformOf = (actor, rig) => Nametags.PlatformOf(actor, rig);
             AntiCheat.Mark = what => { if (Marks.On) Marks.Add(what); };
@@ -159,7 +160,8 @@ namespace DevicularCaster
             Room.Tick(inRoom);
             if (PhotonNetworkController.Instance != null) PhotonNetworkController.Instance.disableAFKKick = true;
 
-            bool typing = Ui.Typing;
+            if (!Gui.Visible && GUIUtility.keyboardControl != 0) GUIUtility.keyboardControl = 0;
+            bool typing = Gui.Visible && Ui.Typing;
             Hotkeys(typing);
             Clock.Tick(Time.unscaledDeltaTime);
             Cine.Tick();
@@ -201,6 +203,7 @@ namespace DevicularCaster
             bool overMenu = Gui.Contains(pointer);
             Camera.Update(typing, overMenu);
             Pc.Update(Camera, typing, overMenu);
+            RigLerp.TargetRig = () => Camera.Following ? Camera.TargetPlayer?.Rig : null;
             RigLerp.Tick();
 
             if (Gui.Visible)
@@ -367,6 +370,33 @@ namespace DevicularCaster
 
         private static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
 
+        private void OnTagForCamera(CastPlayer tagger, CastPlayer runner)
+        {
+            try
+            {
+                var t = Camera.Following ? Camera.TargetPlayer : null;
+                if (t == null || runner == null) return;
+                bool mine = t.Actor == runner.Actor || (tagger != null && t.Actor == tagger.Actor);
+                if (mine && Camera.TagPunch) Camera.Punch();
+                if (t.Actor != runner.Actor || Camera.AfterTag == 0) return;
+                CastPlayer next = null;
+                if (Camera.AfterTag == 1) next = tagger;
+                else
+                {
+                    var at = runner.Body != null ? runner.Body.position : runner.Head != null ? runner.Head.position : Vector3.zero;
+                    float best = float.MaxValue;
+                    foreach (var p in Roster.Players)
+                    {
+                        if (p == null || p.Tagged || p.Actor == runner.Actor || p.Head == null) continue;
+                        float d = (p.Head.position - at).sqrMagnitude;
+                        if (d < best) { best = d; next = p; }
+                    }
+                }
+                if (next != null) Camera.Follow(next);
+            }
+            catch { }
+        }
+
         private void Hotkeys(bool typing)
         {
             var kb = Keyboard.current;
@@ -379,6 +409,27 @@ namespace DevicularCaster
             if (kb.rightCtrlKey.wasPressedThisFrame) { Camera.CycleMode(1); Toasts.Show("Camera", CasterCamera.ModeNames[(int)Camera.Mode], Dev.Info); }
             if (kb.f2Key.wasPressedThisFrame) Camera.FollowFirstPerson = !Camera.FollowFirstPerson;
             if (kb.f3Key.wasPressedThisFrame) Nametags.Enabled = !Nametags.Enabled;
+            // Next / previous player (menu open or not): ] / [, Page Down / Page Up, the mouse side buttons, the D-pad.
+            int step = 0;
+            if (kb.rightBracketKey.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame) step = 1;
+            if (kb.leftBracketKey.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame) step = -1;
+            var sideMouse = Mouse.current;
+            if (sideMouse != null)
+            {
+                if (sideMouse.forwardButton.wasPressedThisFrame) step = 1;
+                if (sideMouse.backButton.wasPressedThisFrame) step = -1;
+            }
+            var dpadPad = Gamepad.current;
+            if (dpadPad != null)
+            {
+                if (dpadPad.dpad.right.wasPressedThisFrame) step = 1;
+                if (dpadPad.dpad.left.wasPressedThisFrame) step = -1;
+            }
+            if (step != 0)
+            {
+                var who = Camera.CycleTarget(step);
+                if (who != null) Toasts.Show("Spectating", Str.Clean(who.Name), who.Color);
+            }
             if (kb.f12Key.wasPressedThisFrame && PhotoMode.On) PhotoMode.Take();
             if (kb.f4Key.wasPressedThisFrame) Overlays.HideAll = !Overlays.HideAll;
             bool shift = kb.shiftKey.isPressed, alt = kb.altKey.isPressed;

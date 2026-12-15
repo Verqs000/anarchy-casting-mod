@@ -76,6 +76,8 @@ namespace DevicularCaster
             Ui.Tips["Settings/Move smoothing"] = "Higher makes the camera glide more smoothly but follow a little later.";
             Ui.Tips["Settings/Turn smoothing"] = "Higher makes the camera turn more smoothly but follow a little later.";
             Ui.Tips["Settings/Camera audio"] = "On: you hear the game from where the camera is. Off: from your own gorilla.";
+            Ui.Tips["Rig Smoothing"] = "How smoothly other players' gorillas move on your screen: presets from Snappy to Cinematic, body and finger smoothing, and the snap distance. Can apply only to the player you spectate. Only your game sees it.";
+            Ui.Tips["Camera FX"] = "FOV presets (fisheye to zoom), how fast the FOV changes, look-ahead aiming, what happens when your player is tagged, a camera punch on tags, and a stabilizer for the first-person view.";
             Ui.Tips["Settings/Scroll wheel zoom"] = "Scroll to zoom in and out whenever the mouse isn't over the menu. Shift + scroll moves the follow camera closer or further; middle click resets the zoom.";
             Ui.Tips["Photo Mode"] = "F12 saves a picture of the stream (overlays included, menu hidden) to BepInEx\\Devicular\\Screenshots. Up to 4x the screen's resolution, with an optional countdown.";
             Ui.Tips["Settings/Rig lerp"] = "How smoothly other players move on your screen. 50 is the game's own value. Lower: they glide more but trail a little behind. Higher: snappier but jittery. 100 is no smoothing. Only your view changes.";
@@ -267,6 +269,73 @@ namespace DevicularCaster
                         try { System.IO.Directory.CreateDirectory(PhotoMode.Folder); Application.OpenURL("file:///" + PhotoMode.Folder.Replace('\\', '/')); }
                         catch { }
                     }));
+                }
+            });
+            col.Modules.Add(new Module
+            {
+                Name = "Rig Smoothing",
+                Keywords = "rig lerp smooth smoothing interpolation jitter fingers snap players floaty snappy",
+                IsOn = () => RigLerp.Custom || RigLerp.Fingers > 0f || RigLerp.Snap > 0f,
+                OnClick = () =>
+                {
+                    if (RigLerp.Custom || RigLerp.Fingers > 0f || RigLerp.Snap > 0f) RigLerp.ApplyPreset(1);
+                    else RigLerp.ApplyPreset(2);
+                },
+                Badge = () => { int i = RigLerp.CurrentPreset(); return i >= 0 ? RigLerp.Presets[i].name.ToUpperInvariant() : "CUSTOM"; },
+                DrawSettings = () =>
+                {
+                    var names = RigLerp.Presets.Select(p => p.name).ToArray();
+                    for (int row = 0; row < names.Length; row += 3)
+                    {
+                        var buttons = new List<(string, System.Action)>();
+                        for (int k = row; k < Mathf.Min(row + 3, names.Length); k++) { int idx = k; buttons.Add(((RigLerp.CurrentPreset() == idx ? "\u25CF " : "") + names[idx], () => RigLerp.ApplyPreset(idx))); }
+                        Ui.ButtonRow(buttons.ToArray());
+                    }
+                    Ui.Slider("Body (rig lerp)", RigLerp.Shown, 0f, 100f, RigLerp.SetShown);
+                    Ui.Info("Left is smoother and floatier, right is snappier and more exact. 50 is the game's own.");
+                    Ui.Slider("Fingers", RigLerp.Fingers, 0f, 1f, v => RigLerp.Fingers = v < 0.01f ? 0f : v, 100f, "%");
+                    Ui.Slider("Snap distance", RigLerp.Snap, 0f, 10f, v => RigLerp.Snap = v < 0.05f ? 0f : v, 1f, " m");
+                    Ui.Info("Snap distance: how far a gorilla may lag behind before it jumps instead of gliding. 0 = the game's own" +
+                            (RigLerp.SnapDefault > 0f ? " (" + RigLerp.SnapDefault.ToString("0.0") + " m)" : "") + ".");
+                    Ui.Check("Only the player you spectate", RigLerp.OnlyTarget, v => RigLerp.OnlyTarget = v);
+                }
+            });
+            col.Modules.Add(new Module
+            {
+                Name = "Camera FX",
+                Keywords = "fov presets fisheye wide tele zoom look ahead lead pov stabilize horizon punch tag shake after tag follow tagger",
+                IsOn = () => cam.LookAhead > 0.001f || cam.PovSmooth > 0.001f || cam.PovLevel || cam.TagPunch || cam.AfterTag != 0,
+                OnClick = () =>
+                {
+                    if (cam.LookAhead > 0.001f || cam.PovSmooth > 0.001f || cam.PovLevel || cam.TagPunch || cam.AfterTag != 0)
+                    { cam.LookAhead = 0f; cam.PovSmooth = 0f; cam.PovLevel = false; cam.TagPunch = false; cam.AfterTag = 0; }
+                    else { cam.LookAhead = 0.5f; cam.PovSmooth = 0.4f; cam.PovLevel = true; cam.TagPunch = true; }
+                },
+                DrawSettings = () =>
+                {
+                    Ui.Section("Lens");
+                    var fovs = CasterCamera.FovPresets;
+                    for (int row = 0; row < fovs.Length; row += 3)
+                    {
+                        var buttons = new List<(string, System.Action)>();
+                        for (int k = row; k < Mathf.Min(row + 3, fovs.Length); k++) { float f = fovs[k].fov; buttons.Add((fovs[k].name + " " + f.ToString("0"), () => { cam.Fov = f; cam.ResetZoom(); })); }
+                        Ui.ButtonRow(buttons.ToArray());
+                    }
+                    Ui.Slider("FOV transition speed", cam.FovSpeed, 1f, 30f, v => cam.FovSpeed = v);
+                    Ui.Section("Follow");
+                    Ui.Slider("Look-ahead", cam.LookAhead, 0f, 1f, v => cam.LookAhead = v, 100f, "%");
+                    Ui.Info("Aims a little ahead of where the player is going, like a sports broadcast.");
+                    Ui.Info("When the player you follow is tagged: " + CasterCamera.AfterTagNames[cam.AfterTag]);
+                    Ui.ButtonRow(("\u2039 Previous", () => cam.AfterTag = (cam.AfterTag + 2) % 3), ("Next \u203A", () => cam.AfterTag = (cam.AfterTag + 1) % 3));
+                    Ui.Check("Tag punch (shake and FOV kick on tags)", cam.TagPunch, v => cam.TagPunch = v);
+                    if (cam.TagPunch)
+                    {
+                        Ui.Slider("Punch strength", cam.PunchStrength, 0.1f, 1.5f, v => cam.PunchStrength = v, 100f, "%");
+                        Ui.Button("Test punch", () => cam.Punch());
+                    }
+                    Ui.Section("First person (POV)");
+                    Ui.Slider("POV stabilizer", cam.PovSmooth, 0f, 1f, v => cam.PovSmooth = v, 100f, "%");
+                    Ui.Check("Level horizon", cam.PovLevel, v => cam.PovLevel = v);
                 }
             });
             col.Modules.Add(new Module
@@ -691,6 +760,9 @@ namespace DevicularCaster
                     Ui.Key("Name tags", "F3");
                     Ui.Key("Hide overlays", "F4");
                     Ui.Key("Spectate player", "0 - 9");
+                    Ui.Key("Next / previous player", "] / [   PgDn / PgUp   Mouse side buttons   D-pad");
+                    Ui.Key("Zoom", "Scroll (Shift: follow distance, middle click resets)");
+                    Ui.Key("Photo", "F12");
                     Ui.Key("Points left", "F / G");
                     Ui.Key("Points right", "H / J");
                     Ui.Key("Freecam move", "W A S D Q E");

@@ -119,6 +119,9 @@ namespace DevicularCaster
         public bool scrollZoom = true, photoOn = true, photoHideOverlays;
         public bool acOn = true, acSelf, acToasts = true, acMarkers = true, acLog = true, acReach, acHeads, acWatch = true, acAutoWatch = true;
         public float acTolerance = 1f;
+        public float rigFingers, rigSnap, lookAhead, povSmooth, fovSpeed = 8f, punchStrength = 0.6f;
+        public bool rigOnlyTarget, povLevel, tagPunch;
+        public int afterTag;
         public int photoCountdown, photoScale = 1;
         public float timeCycleSeconds = 20f;
         public bool leavesOn, skyOn, cloudsOn, tintOn, fogOn, gameRain, snowOn, rainOn, thunderOn;
@@ -263,6 +266,9 @@ namespace DevicularCaster
             cfg.hideOwnRig = OwnRig.Hide;
             cfg.timeCycle = WorldTime.Cycle;
             cfg.scrollZoom = c.Camera.ScrollZoom;
+            cfg.rigFingers = RigLerp.Fingers; cfg.rigSnap = RigLerp.Snap; cfg.rigOnlyTarget = RigLerp.OnlyTarget;
+            cfg.lookAhead = c.Camera.LookAhead; cfg.povSmooth = c.Camera.PovSmooth; cfg.povLevel = c.Camera.PovLevel; cfg.fovSpeed = c.Camera.FovSpeed;
+            cfg.tagPunch = c.Camera.TagPunch; cfg.punchStrength = c.Camera.PunchStrength; cfg.afterTag = c.Camera.AfterTag;
             cfg.acOn = AntiCheat.On; cfg.acSelf = AntiCheat.CheckSelf; cfg.acToasts = AntiCheat.Toasts; cfg.acMarkers = AntiCheat.Markers; cfg.acLog = AntiCheat.LogFile;
             cfg.acReach = AntiCheat.ReachLines; cfg.acHeads = AntiCheat.WarnAboveHeads; cfg.acWatch = AntiCheat.WatchlistOn; cfg.acAutoWatch = AntiCheat.AutoWatchlist; cfg.acTolerance = AntiCheat.Tolerance;
             cfg.photoOn = PhotoMode.On; cfg.photoCountdown = PhotoMode.Countdown; cfg.photoScale = PhotoMode.Scale; cfg.photoHideOverlays = PhotoMode.HideOverlays;
@@ -455,6 +461,9 @@ namespace DevicularCaster
             OwnRig.Hide = hideOwnRig;
             WorldTime.Cycle = timeCycle;
             c.Camera.ScrollZoom = scrollZoom;
+            RigLerp.Fingers = Mathf.Clamp01(rigFingers); RigLerp.Snap = Mathf.Clamp(rigSnap, 0f, 10f); RigLerp.OnlyTarget = rigOnlyTarget;
+            c.Camera.LookAhead = Mathf.Clamp01(lookAhead); c.Camera.PovSmooth = Mathf.Clamp01(povSmooth); c.Camera.PovLevel = povLevel; c.Camera.FovSpeed = Mathf.Clamp(fovSpeed, 1f, 30f);
+            c.Camera.TagPunch = tagPunch; c.Camera.PunchStrength = Mathf.Clamp(punchStrength, 0.1f, 1.5f); c.Camera.AfterTag = Mathf.Clamp(afterTag, 0, 2);
             AntiCheat.On = acOn; AntiCheat.CheckSelf = acSelf; AntiCheat.Toasts = acToasts; AntiCheat.Markers = acMarkers; AntiCheat.LogFile = acLog;
             AntiCheat.ReachLines = acReach; AntiCheat.WarnAboveHeads = acHeads; AntiCheat.WatchlistOn = acWatch; AntiCheat.AutoWatchlist = acAutoWatch; AntiCheat.Tolerance = Mathf.Clamp(acTolerance, 0.6f, 2f);
             PhotoMode.On = photoOn; PhotoMode.Countdown = Mathf.Clamp(photoCountdown, 0, 10); PhotoMode.Scale = Mathf.Clamp(photoScale, 1, 4); PhotoMode.HideOverlays = photoHideOverlays;

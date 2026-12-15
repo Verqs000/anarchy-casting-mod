@@ -32,7 +32,7 @@ namespace Devicular
     {
         public const string Guid = "com.devicular.gorillatag.allinone";
         public const string Name = "Anarchy Casting Mod";
-        public const string Version = "2.7.0";
+        public const string Version = "2.8.0";
 
         /// <summary>The old single Devicular.dll from before the mods were split.</summary>
         private const string LegacyGuid = "com.devicular.gorillatag";

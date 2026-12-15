@@ -34,9 +34,9 @@ public partial class MainWindow : Window
 
     private static readonly string[] NewNotes =
     {
+        "Switch players with the menu closed, rig smoothing presets, Camera FX",
         "Anti-Cheat tab: long arms, tag reach / aura, speed, fly, noclip, FPS spoofing",
         "Scroll wheel zoom on the camera, photo mode (F12, up to 4x resolution)",
-        "World tab: leaf textures, custom sky and clouds, world colors, fog",
     };
 
     private static readonly string SettingsFile = System.IO.Path.Combine(

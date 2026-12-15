@@ -64,6 +64,26 @@ namespace DevicularCaster
         public float Shake;
         /// <summary>Roll in degrees (a Dutch angle). 0 is level.</summary>
         public float Dutch;
+        /// <summary>0-1: the follow camera aims ahead of where the player is going.</summary>
+        public float LookAhead;
+        /// <summary>0-1: smooths the head's shake in the first-person (POV) view.</summary>
+        public float PovSmooth;
+        /// <summary>Keeps the POV view's horizon level (no head roll).</summary>
+        public bool PovLevel;
+        /// <summary>How quickly the field of view follows changes (zoom, FOV slider, speed kick).</summary>
+        public float FovSpeed = 8f;
+        /// <summary>A short camera punch (shake and FOV kick) when the spectated player tags or is tagged.</summary>
+        public bool TagPunch;
+        /// <summary>When the spectated player is tagged: 0 stay on them, 1 follow the tagger, 2 jump to the nearest runner.</summary>
+        public int AfterTag;
+        public static readonly string[] AfterTagNames = { "Stay on them", "Follow the tagger", "Nearest runner" };
+        public float PunchStrength = 0.6f;
+        public Vector3 TargetVelocity { get; private set; }
+        private float punch;
+        private Vector3 lead;
+        public static readonly (string name, float fov)[] FovPresets = { ("Fisheye", 150f), ("Wide", 120f), ("Normal", 100f), ("Classic", 80f), ("Tele", 55f), ("Zoom", 35f) };
+
+        public void Punch(float strength = 1f) => punch = Mathf.Max(punch, Mathf.Clamp01(strength));
 
         /// <summary>Drone flight for Freecam: momentum, eased turns and banking into turns, like an FPV drone.</summary>
         public bool Drone;
@@ -210,6 +230,19 @@ namespace DevicularCaster
             // With the auto director on it carries on as usual from the player you picked; nothing holds it back.
             Director.Picked();
             if (!Following) SetMode(CamMode.Follow);
+        }
+
+        /// <summary>The next (+1) or previous (-1) player in the list. Works with the menu closed.</summary>
+        public CastPlayer CycleTarget(int dir)
+        {
+            var list = Roster.Ordered;
+            if (list == null || list.Count == 0) return null;
+            int at = -1;
+            for (int i = 0; i < list.Count; i++) if (list[i] != null && list[i].Actor == TargetActor) { at = i; break; }
+            int next = at < 0 ? (dir > 0 ? 0 : list.Count - 1) : ((at + dir) % list.Count + list.Count) % list.Count;
+            var p = list[next];
+            Follow(p);
+            return p;
         }
 
         public void FollowIndex(int index)
@@ -378,8 +411,23 @@ namespace DevicularCaster
             if (PathPlaying) AdvancePath(dt);
             if (!ComputeGoal(out float scale)) return;
             bool insideHead = Mode == CamMode.Follow && FollowFirstPerson;
+            if (insideHead && PovLevel)
+            {
+                var fwd = goalRot * Vector3.forward;
+                if (Mathf.Abs(Vector3.Dot(fwd, Vector3.up)) < 0.98f) goalRot = Quaternion.LookRotation(fwd, Vector3.up);
+            }
+            // Look-ahead: aim (and drift) a little toward where the player is heading.
+            lead = Vector3.Lerp(lead, Following && !insideHead ? TargetVelocity : Vector3.zero, 1f - Mathf.Exp(-2.5f * dt));
+            if (LookAhead > 0.001f && !insideHead && lead.sqrMagnitude > 0.01f)
+            {
+                var flat = Vector3.ClampMagnitude(new Vector3(lead.x, lead.y * 0.3f, lead.z), 12f);
+                var aim = goalPos + goalRot * Vector3.forward * (2.5f * scale) + flat * (0.22f * LookAhead);
+                goalPos += flat * (0.06f * LookAhead);
+                var dir = aim - goalPos;
+                if (dir.sqrMagnitude > 1e-4f) goalRot = Quaternion.LookRotation(dir, Vector3.up);
+            }
             float kp = insideHead ? 40f : Mathf.Lerp(30f, 2.5f, MoveSmooth);
-            float kr = insideHead ? 30f : Mathf.Lerp(30f, 2.5f, TurnSmooth);
+            float kr = insideHead ? Mathf.Lerp(30f, 3f, Mathf.Clamp01(PovSmooth)) : Mathf.Lerp(30f, 2.5f, TurnSmooth);
             if (!hasPose)
             {
                 curPos = goalPos;
@@ -399,7 +447,9 @@ namespace DevicularCaster
             }
             float kick = Following && SpeedFov > 0f ? SpeedFov * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 11f, TargetSpeed)) : 0f;
             zoom = Mathf.Lerp(zoom, zoomGoal, 1f - Mathf.Exp(-12f * dt));
-            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, Mathf.Clamp((Fov + kick) * zoom, 8f, 170f), 1f - Mathf.Exp(-8f * dt));
+            punch = Mathf.MoveTowards(punch, 0f, dt * 2.2f);
+            float punchFov = punch * punch * 14f * PunchStrength;
+            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, Mathf.Clamp((Fov + kick) * zoom + punchFov, 8f, 170f), 1f - Mathf.Exp(-Mathf.Clamp(FovSpeed, 1f, 30f) * dt));
             Cam.nearClipPlane = Mathf.Max(0.005f, (insideHead ? Mathf.Max(NearClip, 0.08f) : NearClip) * scale);
             LensMotion(insideHead, scale);
             Cam.transform.SetPositionAndRotation(finalPos, finalRot);
@@ -422,6 +472,13 @@ namespace DevicularCaster
                 roll += N(t * 0.35f, 9.4f) * amp * 0.6f;
                 finalRot = curRot * Quaternion.Euler(pitch, yaw, 0f);
                 finalPos = curPos + curRot * new Vector3(N(t * 0.4f, 12f), N(14f, t * 0.4f), 0f) * (0.025f * Shake * scale);
+            }
+            if (punch > 0.001f)
+            {
+                float t = Time.unscaledTime * 38f;
+                float a = punch * punch * 3.2f * PunchStrength;
+                finalRot *= Quaternion.Euler(N(t, 2.2f) * a, N(7.7f, t) * a, 0f);
+                roll += N(t * 0.8f, 5.5f) * a * 0.8f;
             }
             if (Mathf.Abs(roll) > 0.01f) finalRot *= Quaternion.Euler(0f, 0f, roll);
         }
@@ -525,7 +582,11 @@ namespace DevicularCaster
             {
                 float v = Vector3.Distance(pos, lastTargetPos) / dt;
                 // A teleport (respawn, map change) isn't speed.
-                if (v < 60f) TargetSpeed = Mathf.Lerp(TargetSpeed, v, 1f - Mathf.Exp(-6f * dt));
+                if (v < 60f)
+                {
+                    TargetSpeed = Mathf.Lerp(TargetSpeed, v, 1f - Mathf.Exp(-6f * dt));
+                    TargetVelocity = Vector3.Lerp(TargetVelocity, (pos - lastTargetPos) / dt, 1f - Mathf.Exp(-6f * dt));
+                }
             }
             lastTargetPos = pos;
         }
